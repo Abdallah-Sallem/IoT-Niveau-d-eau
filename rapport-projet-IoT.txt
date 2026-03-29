@@ -1,0 +1,580 @@
+École Nationale d’Ingénieurs de Sfax
+Département Génie Informatique
+PROJET IoT
+Système Intelligent de
+Gestion du Niveau d’Eau
+Solution IoT complète pour la surveillance et la sécurité des
+réservoirs
+Encadrante :
+Madame BACCOUR Nouha
+Équipe projet :
+Équipe 6
+Ὄ529 mars 2026
+
+RAPPORT TECHNIQUE
+Ce rapport présente la conception, la réalisation et la validation d’un
+système IoT complet pour la surveillance intelligente du niveau d’eau
+dans un réservoir, intégrant sécurité locale et supervision cloud.
+/file-pdfVersion 1.0
+
+Remerciements
+Nous tenons à exprimer notre profonde gratitude à notre encadrante,Madame BAC-
+COUR Nouha, pour ses précieux conseils, sa disponibilité, son accompagnement rigou-
+reux et la pertinence de ses orientations tout au long de ce projet.
+Nous remercions également l’ensemble des membres de l’équipe pour leur implica-
+tion exemplaire et leur travail collaboratif qui ont permis la réalisation de ce projet dans
+les délais impartis. Chaque membre a su apporter son expertise et sa rigueur pour faire
+de ce projet une réussite.
+Fait à Sfax, le 29 mars 2026
+
+Résumé
+Le présent rapport décrit la conception et la réalisation d’un système IoT complet
+pour la surveillance intelligente du niveau d’eau dans un réservoir. Le système intègre
+une sécurité locale via un capteur ultrason et un servomoteur, ainsi qu’une surveillance
+cloud utilisant le protocole MQTT et Node-RED comme plateforme middleware. Une in-
+terface utilisateur intuitive sous forme de dashboard Node-RED permet la visualisation
+en temps réel des données, tandis qu’une notification via WhatsApp assure les alertes
+critiques. Ce document détaille l’architecture en quatre couches du système, les choix
+techniques effectués, ainsi que les résultats des tests fonctionnels.
+Mots-clés :IoT, ESP32, MQTT, Node-RED, WhatsApp, Surveillance, Réservoir, Wokwi,
+Capteur ultrason.
+Abstract :
+This report describes the design and implementation of a complete IoT system for intel-
+ligent water level monitoring in a tank. The system integrates local safety via an ultraso-
+nic sensor and a servo motor, as well as cloud monitoring using the MQTT protocol and
+Node-RED as a middleware platform. An intuitive user interface through a Node-RED
+dashboard enables real-time data visualization, while WhatsApp notifications provide
+critical alerts.
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+Table des matières
+1 Introduction 8
+1.1 Contexte du projet . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+1.2 Problématique . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+1.3 Objectifs du projet . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+2 Analyse des besoins 8
+2.1 Besoins fonctionnels . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+2.2 Besoins non fonctionnels . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+3 Architecture globale du système 9
+3.1 Modèle en 4 couches IoT . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+3.2 Schéma fonctionnel de l’architecture . . . . . . . . . . . . . . . . . . . . 10
+3.3 Description détaillée du flux de données . . . . . . . . . . . . . . . . . . 10
+3.4 Justification des choix technologiques . . . . . . . . . . . . . . . . . . . 11
+4 Répartition détaillée des tâches par membre 11
+4.1 Membre 1 : MISSAOUI Yassine - Développeur Embarqué & Responsable
+Documentation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+4.1.1 Missions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+4.1.2 Tâches de coordination . . . . . . . . . . . . . . . . . . . . . . . 12
+4.2 Membre 2 : MEFTAH Yassine - Responsable Connectivité & Réseau . . . 12
+4.2.1 Missions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4.3 Membre 3 : SALLEM Abdallah - Architecte Middleware & Logique . . . . 12
+4.3.1 Missions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4.4 Membre 4 : JALLOULI Ahmed - Développeur Application & Interface . . 12
+4.4.1 Missions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+5 Conception de la partie dispositif (Membre 1) 13
+5.1 Hardware (Couche Perception) . . . . . . . . . . . . . . . . . . . . . . . 13
+5.2 Logiciel embarqué (Code C++) . . . . . . . . . . . . . . . . . . . . . . . 13
+5.2.1 Calcul de la distance . . . . . . . . . . . . . . . . . . . . . . . . . 13
+5.2.2 Logique de sécurité locale (Edge Computing) . . . . . . . . . . . 13
+6 Connectivité et Réseau (Membre 2) 14
+6.1 Configuration Wi-Fi . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+6.2 Fonction de connexion Wi-Fi . . . . . . . . . . . . . . . . . . . . . . . . . 14
+6.3 Configuration MQTT . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+6.4 Fonction de reconnexion automatique . . . . . . . . . . . . . . . . . . . 15
+5/20 29 mars 2026
+
+7 Middleware et logique applicative (Membre 3) 15
+7.1 Flow Node-RED . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+7.2 Conversion distance en pourcentage . . . . . . . . . . . . . . . . . . . . 16
+7.3 Stockage des données . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+8 Application et interface utilisateur (Membre 4) 16
+8.1 Dashboard Node-RED UI . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+8.2 Notifications WhatsApp . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+9 Prototypage et tests 18
+9.1 Scénarios de test . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+10 Conclusion 18
+10.1 Bilan du projet . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+10.2 Perspectives d’amélioration . . . . . . . . . . . . . . . . . . . . . . . . . 18
+Répartition des tâches (Récapitulatif) 19
+Points clés du rapport 19
+Annexes 20
+
+Table des figures
+1 Schéma fonctionnel détaillé de l’architecture IoT du système . . . . . . . 10
+2 Flux de données de bout en bout du système . . . . . . . . . . . . . . . . 10
+3 Schéma de câblage du montage sur simulateur Wokwi . . . . . . . . . . 13
+4 Flow Node-RED du système . . . . . . . . . . . . . . . . . . . . . . . . . 16
+5 Maquette du Dashboard Node-RED UI . . . . . . . . . . . . . . . . . . . 17
+6 Exemple de notification WhatsApp reçue . . . . . . . . . . . . . . . . . . 17
+Liste des tableaux
+1 Architecture du système par couches . . . . . . . . . . . . . . . . . . . . 9
+2 Justification des choix technologiques . . . . . . . . . . . . . . . . . . . 11
+3 Paramètres MQTT (configurés par Membre 2) . . . . . . . . . . . . . . . 15
+4 Scénarios de validation . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+5 Répartition finale et détaillée des tâches . . . . . . . . . . . . . . . . . . 19
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+1 Introduction
+1.1 Contexte du projet
+La gestion efficace des ressources en eau représente un défi majeur du XXIe siècle.
+Les pertes liées aux débordements de réservoirs ou à une mauvaise gestion des niveaux
+d’eau entraînent des gaspillages considérables et peuvent causer des dégâts matériels
+importants. Dans ce contexte, l’Internet des Objets (IoT) offre des solutions innovantes
+pour automatiser la surveillance et le contrôle des infrastructures hydrauliques.
+1.2 Problématique
+Comment concevoir un système capable de :
+— Mesurer en temps réel le niveau d’eau d’un réservoir
+— Assurer une sécurité locale (fermeture automatique de la vanne)
+— Permettre une surveillance à distance via une interface cloud
+— Notifier l’utilisateur en cas de situation critique
+1.3 Objectifs du projet
+Créer une solution IoT complète pour surveiller le remplissage d’un réservoir avec
+une sécurité locale (coupure automatique) et une surveillance cloud.
+2 Analyse des besoins
+2.1 Besoins fonctionnels
+—BF1: Le système doit mesurer en continu la distance entre le capteur et la surface
+de l’eau.
+—BF2: Le système doit fermer la vanne automatiquement si le niveau d’eau dépasse
+90% (distance<15 cm).
+—BF3: Le système doit transmettre les mesures à un serveur cloud via MQTT.
+—BF4: Le système doit afficher le niveau d’eau sur un dashboard Node-RED.
+—BF5: Le système doit envoyer une alerte WhatsApp en cas de dépassement de
+seuil.
+2.2 Besoins non fonctionnels
+—BNF1: La latence entre la détection et la notification doit être inférieure à 5
+secondes.
+8/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+—BNF2: Le système doit garantir une reconnexion automatique en cas de perte de
+connexion Wi-Fi.
+—BNF3: L’interface utilisateur doit être intuitive et responsive.
+—BNF4: Le coût de la solution doit rester minimal (utilisation de simulateur et
+services gratuits).
+3 Architecture globale du système
+3.1 Modèle en 4 couches IoT
+TABLE1 – Architecture du système par couches
+Couche Composants Fonctions
+Perception ESP32, HC-SR04,
+Servo
+Acquisition des données, action
+locale
+Réseau Wi-Fi, MQTT Transmission des données,
+connectivité
+Middleware HiveMQ, Node-RED Traitement, conversion, logique
+métier
+Application Node-RED Dash-
+board, WhatsApp
+Visualisation, notification,
+contrôle
+9/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+3.2 Schéma fonctionnel de l’architecture
+ESP32
+(Microcontrôleur)
+Capteur
+HC-SR04
+(Mesure
+distance)
+Servomoteur
+(Action vanne)
+Wi-Fi
+(Wokwi-
+GUEST)
+MQTT
+(Protocole)
+Broker HiveMQ
+(Port 1883)
+Node-RED
+(Flow +
+Logique)
+Dashboard
+Node-RED UI
+WhatsApp
+(Notifications)
+Couche PerceptionCouche RéseauCouche MiddlewareCouche Application
+FIGURE1 – Schéma fonctionnel détaillé de l’architecture IoT du système
+3.3 Description détaillée du flux de données
+1. Acquisition
+Distance brute (cm)
+2. Transmission
+MQTT Publish
+3. Réception
+MQTT Subscribe
+4. Traitement
+Conversion en %
+5. Décision
+Seuil > 90% ?
+6. Stockage
+Fichier JSON
+7. Action locale
+Fermeture vanne
+8. Alerte
+Notification WhatsApp
+9. Visualisation
+Dashboard Node-RED
+si oui
+FIGURE2 – Flux de données de bout en bout du système
+10/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+3.4 Justification des choix technologiques
+TABLE2 – Justification des choix technologiques
+Technologie Choix retenu Justification
+Microcontrôleur ESP32 Intégration Wi-
+Fi/Bluetooth native, faible
+coût, large communauté
+Protocole ré-
+seau
+MQTT Léger (faible bande pas-
+sante), modèle publish/-
+subscribe, idéal pour IoT
+Broker MQTT HiveMQ Gratuit pour test, fiable,
+support WebSockets
+Plateforme
+middleware
+Node-RED Programmation visuelle,
+riche bibliothèque de
+nœuds, gratuit
+Simulateur Wokwi Gratuit, support ESP32, in-
+tégration facile
+Notifications WhatsApp Large adoption, gratuit via
+API CallMeBot, notifica-
+tions instantanées
+Dashboard Node-RED UI Intégration native avec
+flows, responsive, gratuit
+4 Répartition détaillée des tâches par membre
+Présentation de l’équipe
+Nom Rôle principal Couverture IoT
+MISSAOUI Yassine Développeur Embarqué & Documentation Perception
+MEFTAH Yassine Responsable Connectivité & Réseau Réseau
+SALLEM Abdallah Architecte Middleware & Logique Middleware
+JALLOULI Ahmed Développeur Application & Interface Application
+4.1 Membre 1 : MISSAOUI Yassine - Développeur Embarqué & Res-
+ponsable Documentation
+4.1.1 Missions
+—Couche Perception (Hardware): Montage sur Wokwi (ESP32 + HC-SR04 +
+Servo)
+—Logiciel Embarqué: Code C++ pour la mesure de distance et la logique de
+sécurité (fermeture vanne si distance<15 cm)
+—Livrables Documentaires: Rédaction du Rapport Technique (20 pages max),
+Présentation PowerPoint, Montage de la Vidéo démonstrative
+11/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+4.1.2 Tâches de coordination
+— Demander au Membre 2 : Capture d’écran console série prouvant connexion WiFi
+et MQTT
+— Demander au Membre 3 : Capture d’écran du flow Node-RED + fichier JSON
+d’export
+— Demander au Membre 4 : Capture d’écran du Dashboard final avec jauge et gra-
+phique
+4.2 Membre 2 : MEFTAH Yassine - Responsable Connectivité & Ré-
+seau
+4.2.1 Missions
+—Couche Réseau: Configuration du WiFi (Wokwi-GUEST) sur l’ESP32
+—Transport des données: Mise en œuvre du client MQTT (broker.hivemq.com :1883)
+—Fiabilité: Programmation des fonctions de reconnexion automatique
+4.3 Membre 3 : SALLEM Abdallah - Architecte Middleware & Lo-
+gique
+4.3.1 Missions
+—Couche Middleware: Configuration du broker MQTT et validation réception
+—Orchestration des flux: Création du Flow Node-RED (MQTT In→Function→
+Switch)
+—Intelligence de donnée: Conversion distance→pourcentage
+—Stockage: Enregistrement historique dans fichier JSON
+4.4 Membre 4 : JALLOULI Ahmed - Développeur Application & In-
+terface
+4.4.1 Missions
+—Couche Application: Création du Dashboard visuel sur Node-RED UI (Jauges
+colorées, graphiques)
+—Interaction utilisateur: Ajout bouton commande manuelle pour fermeture vanne
+—Notifications WhatsApp: Configuration alertes via passerelle (CallMeBot)
+12/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+5 Conception de la partie dispositif (Membre 1)
+5.1 Hardware (Couche Perception)
+ESP32
+Microcontrôleur
+HC-SR04
+Capteur ultrason
+Servomoteur
+Vanne motorisée
+Pin 5 (Trig)Pin 18 (Echo) Pin 13 (Signal)
+5V 5VGND GND
+— Alimentation (5V)
+— Masse (GND)
+— Signal de commande
+FIGURE3 – Schéma de câblage du montage sur simulateur Wokwi
+Le montage réalisé sur Wokwi comprend :
+—ESP32: Carte microcontrôleur principale
+—HC-SR04: Capteur ultrason pour la mesure de distance
+— VCC→5V
+— GND→GND
+— Trig→Pin 5
+— Echo→Pin 18
+—Servomoteur: Actionneur pour la vanne
+— VCC→5V
+— GND→GND
+— Signal→Pin 13
+5.2 Logiciel embarqué (Code C++)
+5.2.1 Calcul de la distance
+La distance est calculée à partir du temps de vol du signal ultrason selon la formule :
+d= v×t
+2
+oùv≈340m/sest la vitesse du son dans l’air.
+5.2.2 Logique de sécurité locale (Edge Computing)
+La sécurité locale est assurée sans dépendre du cloud :
+13/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+1void loop () {
+2// Mesure de la distance
+3long duration = pulseIn ( ECHO_PIN , HIGH ) ;
+4float distance = duration * 0.034 / 2;
+5
+6// Securite locale : fermeture au t o m at i q u e
+7if ( distance < 15) {
+8servo . write (90) ; // Fermeture vanne
+9Serial . println ( " Vanne fermee a u t o m a t i q u e m e n t ! " ) ;
+10} else {
+11servo . write (0) ; // Vanne ouverte
+12}
+13
+14delay (1000) ;
+15}
+Listing 1 – Logique de sécurité locale
+6 Connectivité et Réseau (Membre 2)
+6.1 Configuration Wi-Fi
+Dans le simulateur Wokwi, la connexion Wi-Fi utilise les identifiants spécifiques :
+—SSID: "Wokwi-GUEST"
+—Password: "" (vide)
+6.2 Fonction de connexion Wi-Fi
+1void setup_wifi () {
+2delay (10) ;
+3Serial . println ( " Connexion au reseau WiFi ... " ) ;
+4WiFi . begin ( " Wokwi - GUEST " , " " ) ;
+5
+6while ( WiFi . status () != W L _ C O N N E C T E D ) {
+7delay (500) ;
+8Serial . print ( " . " ) ;
+9}
+10Serial . println ( " \ nWiFi connecte ! " ) ;
+11Serial . print ( " Adresse IP : " ) ;
+12Serial . println ( WiFi . localIP () ) ;
+13}
+14/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+Listing 2 – Configuration Wi-Fi sur ESP32
+6.3 Configuration MQTT
+TABLE3 – Paramètres MQTT (configurés par Membre 2)
+Paramètre Valeur
+Broker broker.hivemq.com
+Port 1883
+Topic enis/groupeX/eau/niveau
+6.4 Fonction de reconnexion automatique
+1void reconnect () {
+2while (! client . connected () ) {
+3Serial . print ( " Tentative de connexion MQTT ... " ) ;
+4String clientId = " ESP32 - Client - " + String ( random (0 xffff ) ,
+HEX ) ;
+5
+6if ( client . connect ( clientId . c_str () ) ) {
+7Serial . println ( " Connecte au Broker HiveMQ ! " ) ;
+8} else {
+9Serial . print ( " Echec , code erreur = " ) ;
+10Serial . print ( client . state () ) ;
+11Serial . println ( " Nouvelle tentative dans 5 secondes ... "
+) ;
+12delay (5000) ;
+13}
+14}
+15}
+Listing 3 – Reconnexion MQTT robuste (Membre 2)
+7 Middleware et logique applicative (Membre 3)
+15/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+7.1 Flow Node-RED
+MQTT In Function
+Conversion %
+Switch
+Seuil 90%
+Write File
+JSON
+HTTP Request
+WhatsApp
+Dashboard UI
+Jauge + Graphique
+FIGURE4 – Flow Node-RED du système
+7.2 Conversion distance en pourcentage
+1// On suppose que le reservoir fait 30 cm de haut
+2let distance = parseInt ( msg . payload ) ;
+3let re m p l is s a g e = ((30 - distance ) / 30) * 100;
+4
+5// On borne entre 0 et 100%
+6msg . payload = Math . round ( Math . max (0 , Math . min (100 , re m p l is s a ge ) ) ) ;
+7return msg ;
+Listing 4 – Conversion dans Node-RED (Membre 3)
+7.3 Stockage des données
+L’historique des mesures est sauvegardé dans un fichier JSONhistorique_eau.json
+avec un horodatage.
+8 Application et interface utilisateur (Membre 4)
+16/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+8.1 Dashboard Node-RED UI
+Dashboard - Gestion du Niveau d’Eau
+95% Évolution niveau (%)
+FERMER VANNE Normal
+Vigilance
+Critique
+FIGURE5 – Maquette du Dashboard Node-RED UI
+L’interface utilisateur (développée sur Node-RED) comprend :
+—Jauge colorée: Visualisation instantanée du niveau
+— Vert : 0-70% (normal)
+— Orange : 70-90% (vigilance)
+— Rouge : 90-100% (critique)
+—Graphique de tendance: Évolution sur 24 heures
+—Bouton de contrôle manuel: Commande à distance de la vanne
+8.2 Notifications WhatsApp
+WhatsApp
+ALERTE SYSTÈME
+Niveau d’eau critique : 95%
+La vanne a été fermée automatiquement.
+Date/Heure : 29/03/2026 14 :30 :22
+FIGURE6 – Exemple de notification WhatsApp reçue
+Le système de notification WhatsApp est configuré comme suit :
+— Utilisation d’une passerelle WhatsApp (CallMeBot)
+— Intégration avec Node-RED via nœudHTTP Request
+17/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+— Message type : " ALERTE : Niveau d’eau critique (95%) ! La vanne a été fermée
+automatiquement."
+9 Prototypage et tests
+9.1 Scénarios de test
+TABLE4 – Scénarios de validation
+Test Procédure Résultat at-
+tendu
+Mesure distance Placer objet à différentes dis-
+tances
+Affichage cor-
+rect sur moni-
+teur série
+Sécurité locale Distance<15 cm Servo→90°
+(fermeture)
+Transmission
+MQTT
+Vérifier HiveMQ Web Client Réception des
+données
+Dashboard
+Node-RED
+Observer Node-RED UI Jauge se met à
+jour
+Reconnexion Couper/rétablir Wi-Fi Reconnexion
+automatique
+Notification
+WhatsApp
+Dépasser seuil 90% Message What-
+sApp reçu
+10 Conclusion
+10.1 Bilan du projet
+Ce projet a permis de concevoir et réaliser un système IoT complet pour la gestion
+intelligente du niveau d’eau. L’architecture en quatre couches a été respectée, avec une
+intégration réussie de chaque composant :
+—Couche Perception: ESP32 + capteur ultrason + servomoteur (Membre 1)
+—Couche Réseau: Wi-Fi + protocole MQTT (Membre 2)
+—Couche Middleware: Node-RED + Broker HiveMQ (Membre 3)
+—Couche Application: Node-RED Dashboard + WhatsApp (Membre 4)
+10.2 Perspectives d’amélioration
+Plusieurs améliorations peuvent être envisagées :
+— Passage au protocole6LoWPANpour une meilleure économie d’énergie
+— Ajout d’un capteur de débit pour détecter les fuites
+18/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+— Intégration d’une base de données (InfluxDB) pour le stockage historique
+— Déploiement sur matériel réel (ESP32 physique)
+— Authentification sécurisée pour l’accès au dashboard
+— Interface vocale pour les alertes critiques
+Répartition des tâches (Récapitulatif)
+Membre Rôle principal Tâches réalisées
+MISSAOUI
+Yassine
+Développeur
+Embarqué & Docu-
+mentation
+Montage Wokwi (ESP32+HC-
+SR04+Servo), Code C++ mesure distance,
+Logique sécurité locale (seuil 15 cm),
+Rapport technique (20p), Présentation PPT,
+Vidéo démonstrative, Centralisation des
+livrables
+MEFTAH Yas-
+sine
+Responsable
+Connectivité &
+Réseau
+Configuration WiFi (Wokwi-GUEST), Client
+MQTT (broker.hivemq.com :1883), Fonc-
+tion de reconnexion automatique recon-
+nect(), Définition du topic enis/grou-
+peX/eau/niveau
+SALLEM Ab-
+dallah
+Architecte Middle-
+ware & Logique
+Flow Node-RED (MQTT In→Function→
+Switch), Conversion distance→pourcen-
+tage, Filtrage messages critiques, Stockage
+historique JSON (historique_eau.json)
+JALLOULI
+Ahmed
+Développeur
+Application &
+Interface
+Dashboard Node-RED UI (Jauges colorées,
+Graphiques), Bouton commande manuelle
+vanne, Notification WhatsApp via passerelle
+CallMeBot, Configuration alertes seuil 90%
+TABLE5 – Répartition finale et détaillée des tâches
+Points clés du rapport (Partie I - Conception)
+—Besoin fonctionnel: "Le système doit fermer la vanne automatiquement si le
+niveau d’eau dépasse 90% et alerter l’utilisateur sur son mobile (WhatsApp)."
+—Besoin non fonctionnel: "La latence entre la détection et la notification doit être
+inférieure à 5 secondes."
+—Architecture: Utilisation de MQTT comme protocole applicatif léger avec broker
+HiveMQ.
+—Edge Computing: La sécurité locale (fermeture vanne) fonctionne même sans
+connexion internet.
+—Couche Application: Dashboard Node-RED pour visualisation et WhatsApp pour
+notifications.
+19/20 29 mars 2026
+
+Système Intelligent de Gestion du Niveau d’Eau Rapport Technique
+Annexes
+Annexe A : Éléments à collecter pour le rapport
+—Membre 2 (MEFTAH Yassine): Capture écran console série (connexion WiFi et
+MQTT)
+—Membre 3 (SALLEM Abdallah): Capture écran flow Node-RED + fichier JSON
+d’export
+—Membre 4 (JALLOULI Ahmed): Capture écran Dashboard Node-RED final (jauge
++ graphique) + capture notification WhatsApp
+Annexe B : Outils utilisés
+—Simulation: Wokwi.com
+—Documentation: L ATEX
+—Présentation: PowerPoint / Canva
+—Capture vidéo: Loom / OBS Studio
+—Flow IoT & Dashboard: Node-RED
+—Messagerie notifications: WhatsApp (via CallMeBot)
+—Broker MQTT: HiveMQ
+Annexe C : Liens utiles
+— Broker MQTT :https://www.hivemq.com
+— Node-RED :https://nodered.org
+— Simulateur Wokwi :https://wokwi.com
+— Passerelle WhatsApp pour notifications :https://www.callmebot.com
+20/20 29 mars 2026
